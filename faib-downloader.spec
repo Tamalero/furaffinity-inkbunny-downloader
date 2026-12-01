@@ -1,11 +1,26 @@
 # -*- mode: python ; coding: utf-8 -*-
 # PyInstaller spec for FA & Inkbunny Downloader (Type-2 AppImage build)
 
+from PyInstaller.utils.hooks import collect_data_files
+
+# Camoufox and its fingerprinting deps read data files that sit next to their
+# modules at runtime (warnings.yml, fonts.json, webgl_data.db, fingerprint
+# network zips, language registry…). PyInstaller only collects .py files unless
+# told otherwise, so without these the FurAffinity login dies with
+# FileNotFoundError the first time it has to open the browser.
+CAMOUFOX_DATA_PACKAGES = (
+    'camoufox',
+    'browserforge',
+    'apify_fingerprint_datapoints',
+    'language_tags',
+)
+datas = [d for pkg in CAMOUFOX_DATA_PACKAGES for d in collect_data_files(pkg)]
+
 a = Analysis(
     ['gui.py'],
     pathex=['.'],
     binaries=[],
-    datas=[],
+    datas=datas,
     hiddenimports=[
         'PyQt6.QtCore',
         'PyQt6.QtGui',
@@ -36,7 +51,8 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=['tkinter', 'matplotlib', 'numpy', 'scipy', 'pandas'],
+    # numpy must NOT be excluded: camoufox.utils imports it at module load.
+    excludes=['tkinter', 'matplotlib', 'scipy', 'pandas'],
     noarchive=False,
 )
 

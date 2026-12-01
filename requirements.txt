@@ -3,5 +3,5 @@ PyQt6
 cryptography
 beautifulsoup4
 lxml
-playwright
-camoufox
+playwright==1.60.0
+camoufox==0.4.11

@@ -1223,4 +1223,10 @@ def main():
 
 
 if __name__ == "__main__":
+    # Camoufox creates multiprocessing Locks at import. Under a non-fork start
+    # method (Python ≥ 3.14 default on Linux) that launches a helper via
+    # sys.executable — which in the AppImage is this app. Without this call
+    # the frozen app re-launches itself endlessly. No-op when run from source.
+    import multiprocessing
+    multiprocessing.freeze_support()
     main()
