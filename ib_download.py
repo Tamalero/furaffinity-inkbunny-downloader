@@ -435,7 +435,7 @@ def download_ib_files(
             else:
                 os.makedirs(dest_dir, exist_ok=True)
                 log_fn(f"[IB {sub_id}] Downloading: {fname}  (by {uname}, '{title}')")
-                nbytes = _stream_download(url, fpath, None, file_progress_fn)
+                nbytes = _stream_download(url, fpath, None, file_progress_fn, log_fn=log_fn)
                 size_str = (
                     f"{nbytes / 1_048_576:.1f} MB" if nbytes >= 1_048_576
                     else f"{nbytes / 1024:.1f} KB"

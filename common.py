@@ -1,6 +1,7 @@
 import os
 import re
 import random
+import time
 import configparser
 from pathlib import Path
 
@@ -151,7 +152,45 @@ def check_for_updates() -> tuple[bool, str]:
 
 # ── Download primitive ─────────────────────────────────────────────────────────
 
+# Waits before each retry of a transient failure. Image hosts (FA's
+# d.furaffinity.net especially) can take 45 s+ to start serving a file that is
+# not in their edge cache yet, and occasionally stall or 5xx outright.
+RETRY_WAITS = (15, 45)
+
+
+def _is_transient(exc: Exception) -> bool:
+    """Timeouts, dropped connections and 5xx are worth retrying; 4xx are not."""
+    if isinstance(exc, (requests.Timeout, requests.ConnectionError,
+                        requests.exceptions.ChunkedEncodingError)):
+        return True
+    if isinstance(exc, requests.HTTPError) and exc.response is not None:
+        return exc.response.status_code >= 500
+    return False
+
+
 def _stream_download(
+    url: str,
+    dest: str,
+    session: "requests.Session | None" = None,
+    fprog_fn=None,
+    log_fn=None,
+) -> int:
+    """Stream-download url → dest, retrying transient failures. Returns bytes written.
+    `log_fn`, if given, is told about each retry so a slow host doesn't look hung."""
+    fname = os.path.basename(dest)
+    for attempt, wait in enumerate((*RETRY_WAITS, None), start=1):
+        try:
+            return _stream_download_once(url, dest, session, fprog_fn)
+        except Exception as exc:
+            if wait is None or not _is_transient(exc):
+                raise
+            if log_fn:
+                log_fn(f"Slow/failed response for {fname} ({type(exc).__name__}) — "
+                       f"retrying in {wait}s (attempt {attempt + 1}/{len(RETRY_WAITS) + 1})")
+            time.sleep(wait)
+
+
+def _stream_download_once(
     url: str,
     dest: str,
     session: "requests.Session | None" = None,
@@ -160,7 +199,8 @@ def _stream_download(
     """Stream-download url → dest. Returns bytes written.
     Writes to a .part file and renames atomically on success so a failed
     download never leaves a corrupt file that would be mistaken for complete."""
-    kwargs: dict = dict(stream=True, timeout=120)
+    # (connect, read): read is the longest silence tolerated, incl. before the first byte.
+    kwargs: dict = dict(stream=True, timeout=(15, 120))
     r = session.get(url, **kwargs) if session else requests.get(url, headers=_random_headers(), **kwargs)
     r.raise_for_status()
 

@@ -376,7 +376,7 @@ def download_wz_submissions(
             else:
                 os.makedirs(dest_dir, exist_ok=True)
                 log_fn(f"[WZ {key}] Downloading: {fname}  (by {owner}, '{title}', {item.get('rating')})")
-                nbytes = _stream_download(url, fpath, session, file_progress_fn)
+                nbytes = _stream_download(url, fpath, session, file_progress_fn, log_fn=log_fn)
                 size_str = (
                     f"{nbytes / 1_048_576:.1f} MB" if nbytes >= 1_048_576
                     else f"{nbytes / 1024:.1f} KB"
