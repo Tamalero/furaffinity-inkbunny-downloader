@@ -73,13 +73,17 @@ def fa_resume_session() -> "requests.Session | None":
 
 
 def _clone_session(base: "requests.Session") -> "requests.Session":
-    """Return a fresh session sharing the base session's cookies (thread-safe copy)."""
+    """
+    Return a fresh session with the base session's cookies AND headers (thread-safe copy).
+
+    The User-Agent must stay the one the login browser used: Cloudflare binds
+    `cf_clearance` to it, and a different UA gets 403 `cf-mitigated: challenge`
+    on /view/ pages (seen 2026-12-01; inbox pages were not challenged yet).
+    """
     s = requests.Session()
     s.cookies.update(base.cookies)
-    s.headers.update({
-        "User-Agent": random.choice(USER_AGENTS),
-        "Referer":    f"{FA_BASE}/",
-    })
+    s.headers.update(base.headers)
+    s.headers["Referer"] = f"{FA_BASE}/"
     return s
 
 
@@ -645,7 +649,7 @@ def download_fa_submissions(
                     ok_ids.append(sub_id)
             else:
                 os.makedirs(dest_dir, exist_ok=True)
-                nbytes = _stream_download(dl_url, fpath, ts, file_progress_fn)
+                nbytes = _stream_download(dl_url, fpath, ts, file_progress_fn, log_fn=log_fn)
                 log_fn(f"Saved: {fname}")
                 with lock:
                     counter["ok"]    += 1
