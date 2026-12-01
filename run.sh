@@ -15,17 +15,19 @@ fi
 
 # ── Activate ──────────────────────────────────────────────────────────────────
 # shellcheck disable=SC1091
-source "${VENV_DIR}/bin/activate"
+# Use the venv interpreter directly: activate hard-codes the creation path and
+# breaks (falls back to system pip) once the project folder is moved.
+PY="${VENV_DIR}/bin/python"
 
 # ── Install / sync dependencies when requirements.txt is newer than marker ────
 if [ ! -f "${MARKER}" ] || [ requirements.txt -nt "${MARKER}" ]; then
     echo "[ setup ] Installing / updating dependencies…"
-    pip install --quiet -r requirements.txt || { echo "[ error ] Dependency installation failed."; exit 1; }
+    "$PY" -m pip install --quiet -r requirements.txt || { echo "[ error ] Dependency installation failed."; exit 1; }
     echo "[ setup ] Downloading Camoufox browser…"
-    camoufox fetch || { echo "[ error ] Camoufox fetch failed."; exit 1; }
+    "$PY" -m camoufox fetch || { echo "[ error ] Camoufox fetch failed."; exit 1; }
     touch "${MARKER}"
 fi
 
 # ── Launch application ────────────────────────────────────────────────────────
 echo "[ run ]   Starting FA & Inkbunny Downloader…"
-python3 gui.py
+"$PY" gui.py

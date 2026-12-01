@@ -16,16 +16,19 @@ if not test -d $venv_dir
     end
 end
 
-# ── Activate ──────────────────────────────────────────────────────────────────
-source "$venv_dir/bin/activate.fish"
+# ── Use the venv's interpreter directly ───────────────────────────────────────
+# Not `source activate.fish`: a venv hard-codes the path it was created at, so
+# after the project folder moves, activation puts a dead bin/ on PATH and `pip`
+# silently falls through to the system one (PEP 668 "externally-managed" error).
+set -l py "$venv_dir/bin/python"
 
 # ── Install / sync dependencies when requirements.txt is newer than marker ───
 if not test -f $marker; or test requirements.txt -nt $marker
     echo "[ setup ] Installing / updating dependencies…"
-    pip install --quiet -r requirements.txt
+    $py -m pip install --quiet -r requirements.txt
     and begin
         echo "[ setup ] Downloading Camoufox browser…"
-        camoufox fetch
+        $py -m camoufox fetch
     end
     and touch $marker
     or begin
@@ -36,4 +39,4 @@ end
 
 # ── Launch application ────────────────────────────────────────────────────────
 echo "[ run ]   Starting FA & Inkbunny Downloader…"
-python gui.py
+$py gui.py
